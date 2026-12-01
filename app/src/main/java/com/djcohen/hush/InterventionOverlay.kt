@@ -65,14 +65,16 @@ class InterventionOverlay(
     private val mediaHandler = android.os.Handler(android.os.Looper.getMainLooper())
     // A pause key alone only works when the media key reaches the right session at the right
     // moment, which is why the old hold missed sometimes. Also take audio focus: a player that
-    // loses focus pauses itself, with no routing involved. Focus is requested again whenever
+    // loses focus pauses itself, with no routing involved. The focus is *transient*, so music
+    // that yielded to it (not just YouTube) resumes by itself when focus is dropped on Open
+    // anyway; the play key in stopMediaHold is a backup. Focus is requested again whenever
     // playback is seen, because the app can grab it back when it starts late.
     private val focusListener = android.media.AudioManager.OnAudioFocusChangeListener { }
     private var focusRequest: android.media.AudioFocusRequest? = null
 
     private fun takeFocus() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val req = focusRequest ?: android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+            val req = focusRequest ?: android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(
                     android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
@@ -85,7 +87,7 @@ class InterventionOverlay(
             audio.requestAudioFocus(req)
         } else {
             @Suppress("DEPRECATION")
-            audio.requestAudioFocus(focusListener, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN)
+            audio.requestAudioFocus(focusListener, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         }
     }
 
